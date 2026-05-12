@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #111118;
+            --surface2: #16161f;
+            --border: #1e1e2e;
+            --accent: #6c63ff;
+            --accent-dim: rgba(108,99,255,0.12);
+            --green: #4ade80;
+            --green-dim: rgba(74,222,128,0.12);
+            --amber: #fbbf24;
+            --amber-dim: rgba(251,191,36,0.12);
+            --text: #e8e8f0;
+            --muted: #6b6b80;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 220px;
+            min-height: 100vh;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 0;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            padding: 0 20px 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .brand-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 0.08em;
+        }
+
+        .brand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            font-size: 14px;
+            color: var(--muted);
+            text-decoration: none;
+            border-radius: 0;
+            transition: color 0.15s, background 0.15s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: var(--text);
+            background: var(--accent-dim);
+        }
+
+        .nav-item.active { border-right: 2px solid var(--accent); }
+        .nav-icon { width: 16px; flex-shrink: 0; }
+
+        .sidebar-spacer { flex: 1; }
+
+        .sidebar-user {
+            margin: 0 12px;
+            padding: 12px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .sidebar-user-name { font-size: 13px; font-weight: 500; }
+        .sidebar-user-role {
+            font-size: 11px;
+            font-family: 'Space Mono', monospace;
+            color: #a89cff;
+            background: var(--accent-dim);
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-top: 4px;
+        }
+
+        /* Main content */
+        .main { flex: 1; padding: 32px 36px; overflow-y: auto; }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+        }
+
+        h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+        .page-sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .logout-btn:hover { border-color: #ff4d6d; color: #ff4d6d; }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px;
+            position: relative;
+            overflow: hidden;
+            animation: fadeUp 0.4s ease both;
+        }
+
+        .stat-card:nth-child(2) { animation-delay: 0.05s; }
+        .stat-card:nth-child(3) { animation-delay: 0.10s; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .stat-label { font-size: 12px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+        .stat-value { font-size: 36px; font-weight: 600; margin: 8px 0 0; font-family: 'Space Mono', monospace; }
+        .stat-value.green { color: var(--green); }
+        .stat-value.accent { color: var(--accent); }
+        .stat-value.amber { color: var(--amber); }
+
+        .stat-glow {
+            position: absolute;
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            right: -10px; bottom: -10px;
+            opacity: 0.15;
+        }
+
+        .glow-green { background: var(--green); }
+        .glow-accent { background: var(--accent); }
+        .glow-amber  { background: var(--amber); }
+
+        /* Info panel */
+        .info-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            animation: fadeUp 0.4s 0.15s ease both;
+        }
+
+        .info-panel h2 { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+
+        .concept-row {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        .concept-row:last-child { border-bottom: none; }
+
+        .concept-key {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--accent);
+            background: var(--accent-dim);
+            padding: 2px 8px;
+            border-radius: 4px;
+            min-width: 130px;
+            display: flex;
+            align-items: center;
+        }
+
+        .concept-val { color: var(--muted); line-height: 1.5; }
+
+        /* Protected routes */
+        .routes-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            animation: fadeUp 0.4s 0.2s ease both;
+        }
+
+        .routes-panel h2 { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+
+        .route-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .route-row:last-child { border-bottom: none; }
+
+        .method {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 4px;
+            min-width: 44px;
+            text-align: center;
+        }
+
+        .get  { background: rgba(74,222,128,0.15); color: var(--green); }
+        .post { background: rgba(251,191,36,0.15);  color: var(--amber); }
+
+        .route-path {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--text);
+            min-width: 180px;
+        }
+
+        .badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .badge-admin { background: var(--accent-dim); color: #a89cff; }
+        .badge-user  { background: var(--green-dim);  color: var(--green); }
+        .badge-all   { background: rgba(107,107,128,0.2); color: var(--muted); }
+
+        .route-desc { color: var(--muted); margin-left: auto; }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-label">SESSION·LAB</div>
+        <div class="brand-sub">Panel de control</div>
+    </div>
+
+    <a class="nav-item active" href="/admin/dashboard">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+    </a>
+    <a class="nav-item" href="/admin/usuarios">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Usuarios
+    </a>
+    <a class="nav-item" href="/perfil">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Mi perfil
+    </a>
+
+    <div class="sidebar-spacer"></div>
+
+    <div class="sidebar-user">
+        <div class="sidebar-user-name" th:text="${usuario.nombre}">Nombre</div>
+        <div class="sidebar-user-role">ADMIN</div>
+    </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+    <div class="page-header">
+        <div>
+            <h1>Dashboard <span style="color:var(--accent)">Admin</span></h1>
+            <p class="page-sub">Hola, <span th:text="${usuario.nombre}">Admin</span>. Tienes acceso completo.</p>
+        </div>
+        <form method="post" action="/logout">
+            <button class="logout-btn" type="submit">Cerrar sesión</button>
+        </form>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Sesiones activas</div>
+            <div class="stat-value green" th:text="${sesionesActivas}">0</div>
+            <div class="stat-glow glow-green"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total usuarios</div>
+            <div class="stat-value accent" th:text="${totalUsuarios}">0</div>
+            <div class="stat-glow glow-accent"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Tu rol</div>
+            <div class="stat-value amber" style="font-size:22px;padding-top:8px">ADMIN</div>
+            <div class="stat-glow glow-amber"></div>
+        </div>
+    </div>
+
+    <!-- Conceptos de la cookie -->
+    <div class="info-panel">
+        <h2>¿Cómo funciona la cookie de sesión?</h2>
+        <div class="concept-row">
+            <span class="concept-key">HttpOnly=true</span>
+            <span class="concept-val">JavaScript no puede leer la cookie. Protege contra ataques XSS.</span>
+        </div>
+        <div class="concept-row">
+            <span class="concept-key">MaxAge=-1</span>
+            <span class="concept-val">Cookie de sesión: se destruye cuando el usuario cierra el navegador.</span>
+        </div>
+        <div class="concept-row">
+            <span class="concept-key">Path=/</span>
+            <span class="concept-val">La cookie se envía en TODAS las rutas del dominio automáticamente.</span>
+        </div>
+        <div class="concept-row">
+            <span class="concept-key">UUID sessionId</span>
+            <span class="concept-val">Identificador único e impredecible generado con UUID.randomUUID().</span>
+        </div>
+        <div class="concept-row">
+            <span class="concept-key">ConcurrentHashMap</span>
+            <span class="concept-val">Almacena las sesiones en memoria de forma thread-safe (seguro con múltiples usuarios).</span>
+        </div>
+    </div>
+
+    <!-- Rutas protegidas -->
+    <div class="routes-panel">
+        <h2>Rutas del sistema y sus permisos</h2>
+        <div class="route-row">
+            <span class="method get">GET</span>
+            <span class="route-path">/login</span>
+            <span class="badge badge-all">Todos</span>
+            <span class="route-desc">Página de login</span>
+        </div>
+        <div class="route-row">
+            <span class="method post">POST</span>
+            <span class="route-path">/login</span>
+            <span class="badge badge-all">Todos</span>
+            <span class="route-desc">Procesa las credenciales</span>
+        </div>
+        <div class="route-row">
+            <span class="method get">GET</span>
+            <span class="route-path">/admin/dashboard</span>
+            <span class="badge badge-admin">Solo ADMIN</span>
+            <span class="route-desc">Este panel</span>
+        </div>
+        <div class="route-row">
+            <span class="method get">GET</span>
+            <span class="route-path">/admin/usuarios</span>
+            <span class="badge badge-admin">Solo ADMIN</span>
+            <span class="route-desc">Gestión de usuarios</span>
+        </div>
+        <div class="route-row">
+            <span class="method get">GET</span>
+            <span class="route-path">/user/dashboard</span>
+            <span class="badge badge-user">Solo USER</span>
+            <span class="route-desc">Dashboard de usuario</span>
+        </div>
+        <div class="route-row">
+            <span class="method get">GET</span>
+            <span class="route-path">/perfil</span>
+            <span class="badge badge-all">Autenticado</span>
+            <span class="route-desc">Perfil personal</span>
+        </div>
+        <div class="route-row">
+            <span class="method post">POST</span>
+            <span class="route-path">/logout</span>
+            <span class="badge badge-all">Autenticado</span>
+            <span class="route-desc">Cierra la sesión</span>
+        </div>
+    </div>
+</main>
+</body>
+</html>
